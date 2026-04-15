@@ -1,0 +1,38 @@
+workflows:
+  genesis-grid-ios-ipa:
+    name: Genesis Grid iOS IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    working_directory: genesis-grid-ios
+    integrations:
+      # Replace this with the App Store Connect API key name you add in Codemagic.
+      app_store_connect: YOUR_APP_STORE_CONNECT_KEY_NAME
+    environment:
+      xcode: latest
+      vars:
+        BUNDLE_ID: com.carl.genesisgridmobile
+        XCODE_PROJECT: GenesisGridMobile.xcodeproj
+        XCODE_SCHEME: GenesisGridMobile
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.carl.genesisgridmobile
+    scripts:
+      - name: Install XcodeGen
+        script: |
+          brew install xcodegen
+      - name: Generate Xcode project
+        script: |
+          xcodegen generate
+      - name: Apply provisioning profiles
+        script: |
+          xcode-project use-profiles
+      - name: Build signed IPA
+        script: |
+          xcode-project build-ipa \
+            --project "$XCODE_PROJECT" \
+            --scheme "$XCODE_SCHEME"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+      - $HOME/Library/Developer/Xcode/DerivedData/**/Build/**/*.app
+      - $HOME/Library/Developer/Xcode/DerivedData/**/Build/**/*.dSYM
